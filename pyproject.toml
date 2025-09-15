@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "livekit-plugins-firered"
+dynamic = ["version"]
+description = "Agent Framework plugin for self-hosted services from FireRed"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.9.0"
+authors = [{ name = "luanbu", email = "luanbu@xiaohongshu.com" }]
+keywords = ["webrtc", "realtime", "audio", "video", "livekit", "firered", "fireredchat"]
+classifiers = [
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3 :: Only",
+]
+dependencies = [
+    "livekit-agents[codecs, images]>=1.2.8",
+    "openai[realtime]>=1.99.2",
+]
+
+
+[project.optional-dependencies]
+vertex = ["google-auth>=2.0.0"]
+
+[project.urls]
+Source = "https://github.com/FireRedTeam/FireRedChat/agents/fireredchat-plugins/livekit-plugins-firered"
+
+[tool.hatch.version]
+path = "livekit/plugins/firered/version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["livekit"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/livekit"]
