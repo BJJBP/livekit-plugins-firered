@@ -31,6 +31,7 @@ from livekit.agents import (
     APITimeoutError,
     tts,
 )
+from livekit.agents.profiling.context import current_trace_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS, NOT_GIVEN, NotGivenOr
 from livekit.agents.utils import aio, is_given
 
@@ -134,6 +135,17 @@ class ChunkedStream(tts.ChunkedStream):
         self._opts = replace(tts._opts)
 
     async def _run(self, output_emitter: tts.AudioEmitter) -> None:
+        extra_body: dict[str, object] = {"language": "auto", "stream": True}
+        if trace_ctx := current_trace_context():
+            if trace_ctx.trace_id:
+                extra_body["trace_id"] = trace_ctx.trace_id
+            if trace_ctx.request_id:
+                extra_body["request_id"] = trace_ctx.request_id
+            if trace_ctx.task_id:
+                extra_body["task_id"] = trace_ctx.task_id
+            if trace_ctx.chunk_idx is not None:
+                extra_body["chunk_idx"] = trace_ctx.chunk_idx
+
         oai_stream = self._tts._client.audio.speech.with_streaming_response.create(
             input=self.input_text,
             model=self._opts.model,
@@ -141,7 +153,7 @@ class ChunkedStream(tts.ChunkedStream):
             response_format=self._opts.response_format,  # type: ignore
             instructions=self._opts.instructions or openai.NOT_GIVEN,
             timeout=httpx.Timeout(10, connect=self._conn_options.timeout),
-            extra_body={"language": "auto", "stream": True}
+            extra_body=extra_body,
         )
 
         try:

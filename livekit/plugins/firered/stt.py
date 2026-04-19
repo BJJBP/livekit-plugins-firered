@@ -39,6 +39,7 @@ from livekit.agents import (
     stt,
     utils,
 )
+from livekit.agents.profiling.context import current_trace_context
 from livekit.agents.types import (
     NOT_GIVEN,
     NotGivenOr,
@@ -278,6 +279,14 @@ class STT(stt.STT):
                 frames = self._resampler.push(frame)
                 frame = rtc.combine_audio_frames(frames)
             data = frame.to_wav_bytes()
+            extra_body: dict[str, Any] = {}
+            request_id = ""
+            if trace_ctx := current_trace_context():
+                if trace_ctx.trace_id:
+                    extra_body["trace_id"] = trace_ctx.trace_id
+                if trace_ctx.request_id:
+                    request_id = trace_ctx.request_id
+                    extra_body["request_id"] = trace_ctx.request_id
 
             resp = await self._client.audio.transcriptions.create(
                 file=(
@@ -287,12 +296,14 @@ class STT(stt.STT):
                 ),
                 model=self._opts.model,  # type: ignore
                 timeout=httpx.Timeout(30, connect=conn_options.timeout),
+                extra_body=extra_body or openai.NOT_GIVEN,
             )
             asr_text = "".join([s["text"] for s in resp.sentences]).strip()
             sd = stt.SpeechData(text=asr_text, language=self._opts.language)
 
             return stt.SpeechEvent(
                 type=stt.SpeechEventType.FINAL_TRANSCRIPT,
+                request_id=request_id,
                 alternatives=[sd],
             )
 
